@@ -57,7 +57,8 @@ st.markdown(
     "Gewichte, auch wenn dieselbe Form dort auftaucht. Eine **Faltungsschicht** wendet denselben "
     "kleinen Filter an JEDER Position an (Gewichtsteilung) und fasst die Antworten per "
     "**globalem Max-Pooling** zusammen ('ist das Merkmal irgendwo im Bild?') - das macht "
-    "Translationsinvarianz möglich, mit deutlich weniger Parametern."
+    "Translationsinvarianz möglich (am Bildrand nicht vollständig, siehe unten), mit deutlich "
+    "weniger Parametern."
 )
 st.caption(
     "Stück 3 (Geschwister von RNN) der 'Neuronale Netze'-Reihe. Folgestücke "
@@ -177,6 +178,10 @@ st.markdown(
     "|---|---|---|\n"
     "| Die Form passt komplett in den Filter | Größere/mehrteilige Muster brauchen mehrere "
     "Faltungsschichten oder größere Filter | — |\n"
+    "| Die Form liegt nicht nah am Bildrand | Ohne Randauffüllung fehlen dem Filter dort "
+    "Stellungen. Im Preset 'Nur zentriert trainiert' (Seeds 0–9) liegen 80 von 82 CNN-Fehlern "
+    "im verschobenen Test an Formen direkt am Rand; mit 2 Bildpunkten Nullrand um die Testbilder "
+    "sind es 0 Fehler | — |\n"
     "| Nur Position ist unbekannt, nicht Größe/Drehung | Skalen-/Rotationsinvarianz braucht "
     "eigene Mechanismen (Pooling über Skalen, Datenaugmentierung) | — |\n"
     "| Eine Zeitachse statt einer Bildfläche | Faltung über die Zeit statt über den Raum ist "

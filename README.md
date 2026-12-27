@@ -7,8 +7,8 @@ Stück 3 der **Neuronale-Netze-Reihe** der "Konzepte"-Reihe im Portfolio von
 Ein MLP (Stück 2) behandelt jedes Pixel unabhängig – Position A und Position B teilen sich
 keine Gewichte, auch wenn dieselbe Form dort auftaucht. Eine **Faltungsschicht** mit geteilten
 Gewichten (LeCun 1989, 1998) wendet denselben Filter überall an und fasst die Antworten per
-**globalem Max-Pooling** zusammen – das macht Translationsinvarianz möglich, mit einem Bruchteil
-der Parameter.
+**globalem Max-Pooling** zusammen – das macht Translationsinvarianz möglich (am Bildrand nicht
+vollständig, siehe unten), mit einem Bruchteil der Parameter.
 
 **Einordnung in die Reihe:**
 
@@ -21,12 +21,12 @@ Perceptron (WURZEL)                              [gebaut]
                 └─ Attention/Transformer         [gebaut]
 ```
 
-**Ergebnis in Kürze:** Bei gleicher Kapazität ($F=H=16$) hat das CNN **211** Parameter, das MLP
+**Ergebnis in Kürze:** Bei gleich vielen Einheiten ($F=H=16$) hat das CNN **211** Parameter, das MLP
 **1.667** – das 7,9-fache. Nur mit zentrierten Formen trainiert, bricht die MLP-Genauigkeit auf
 verschobenen (nie gesehenen) Positionen von 87 % auf 34 % ein (nahe dem Zufallsniveau 33 %),
-während das CNN bei 100 % auf 95 % fällt – kaum ein Abfall. Eine Kontrollgruppe (überall
-trainiert) schließt die Lücke für das MLP (45 % gegen 46 %), zeigt aber: die Aufgabe selbst wird
-dadurch nicht leichter, nur die Generalisierungslücke verschwindet.
+während das CNN bei 100 % auf 95 % fällt; dieser Rest-Verlust stammt in diesem Aufbau vom
+Bildrand (siehe unten). In der Kontrollgruppe (überall trainiert) liegen die beiden Tests beim MLP
+im Preset dicht beieinander (45 % gegen 46 %), die Aufgabe selbst wird dadurch aber nicht leichter.
 
 ## Warum dieses Problem
 
@@ -39,7 +39,7 @@ weniger Parameter und die Fähigkeit, ein Merkmal an einer nie gesehenen Positio
 
 | Hypothese | Ergebnis |
 |---|---|
-| CNN hat bei gleicher Kapazität deutlich weniger Parameter als MLP | ✅ 211 gegen 1.667 (7,9×) |
+| CNN hat bei gleich vielen Einheiten deutlich weniger Parameter als MLP | ✅ 211 gegen 1.667 (7,9×) |
 | Gradienten-Check gegen finite Differenzen unter $10^{-8}$ | ✅ 2,20·10⁻⁹ |
 | CNN mit Kernelgröße = Bildgröße reduziert sich exakt auf eine dichte Schicht | ✅ identische Logits (`test_claim_reduction_check_is_exact`) |
 | Nur zentriert trainiert: MLP-Genauigkeit fällt auf verschobenen Positionen deutlich, CNN bleibt nahe seinem Niveau | ✅ MLP 87 %→34 %, CNN 100 %→95 % |
@@ -62,13 +62,22 @@ weniger Parameter und die Fähigkeit, ein Merkmal an einer nie gesehenen Positio
 | MLP | 87 % | 34 % |
 
 **Kontrollgruppe** (Preset "Überall trainiert"): CNN bleibt bei 100 %/100 %; MLP liegt bei
-45 %/46 % – die Lücke ist geschlossen (Differenz < 1,3 Punkte), aber die absolute Genauigkeit
-bleibt niedriger als im zentrierten Fall, weil die Aufgabe selbst schwerer wird (mehr mögliche
-Positionen schon im Training).
+45 %/46 % – die beiden Tests liegen nur 2 von 150 Bildern auseinander (1,33 Punkte); über die
+Seeds 0–9 liegt der Abstand zwischen 0,7 und 12 Punkten (Mittel 47,7 % zentriert, 50,3 % überall).
+Die absolute Genauigkeit bleibt niedriger als im zentrierten Fall, weil die Aufgabe selbst schwerer
+wird (mehr mögliche Positionen schon im Training).
 
 Über 10 unabhängige Seeds (0–9, `ev.analyse` mit dem Preset) bleibt der Befund stabil:
 MLP-Genauigkeit auf verschobenen Positionen liegt zwischen 30 % und 40 % (Mittel 34 %, also
 beim Zufallsniveau von 33 % bei 3 Klassen), CNN zwischen 88 % und 97 % (Mittel 94,5 %).
+
+**Woher der Rest-Verlust des CNN kommt.** Die Faltung läuft ohne Randauffüllung (VALID): Für eine
+Form am Bildrand fehlen Filterstellungen. Über die Seeds 0–9 (Preset "Nur zentriert trainiert")
+macht das CNN im verschobenen Test 82 Fehler auf 1.500 Bildern, 80 davon bei Formen direkt am Rand
+(772 solche Bilder). Legt man um jedes Testbild 2 Bildpunkte breit Nullen und lässt das unveränderte
+Netz erneut entscheiden, bleibt kein Fehler (bei 1 Bildpunkt Breite: 5 Fehler). Gewichtsteilung
+allein gibt Mitverschieben (Äquivarianz), erst das Max-Pooling die Invarianz, und am Rand nicht
+vollständig.
 
 ## Modell und Verfahren
 
@@ -111,7 +120,7 @@ Skalen-/Rotationsinvarianz). Kleine synthetische Rasterbilder, kein echter Bildd
 
 ## Tests
 
-36 Tests, `python -m pytest tests/ -v`:
+38 Tests, `python -m pytest tests/ -v`:
 - `test_scenario.py` – Reproduzierbarkeit, Klassenbalance, Ankerbereiche.
 - `test_model.py` – Forward/Backward, Gradienten-Check, Korrektheits-Kette, Parameterzahl.
 - `test_evaluation.py` – Translationsinvarianz-Lücke, Kontrollgruppe, Parameterzahl-Skalierung.
@@ -135,8 +144,7 @@ Skalen-/Rotationsinvarianz). Kleine synthetische Rasterbilder, kein echter Bildd
 ## Bewusst nicht umgesetzt
 
 Kein Mehrschicht-CNN, keine Batch-Normalisierung, keine Datenaugmentierung (Rotation/Skalierung)
-– das würde die klare "eine Faltungsschicht reicht für Translationsinvarianz"-Botschaft dieses
-Stücks verwässern. Keine echten Bilddatensätze (MNIST u. ä.) – bewusst, damit jede Zahl exakt
+– das würde den Vergleich dieses Stücks (eine Faltungsschicht gegen ein flaches MLP) verwässern. Keine echten Bilddatensätze (MNIST u. ä.) – bewusst, damit jede Zahl exakt
 nachrechenbar bleibt.
 
 ## Lokal ausführen

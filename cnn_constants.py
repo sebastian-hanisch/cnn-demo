@@ -29,7 +29,8 @@ PRESETS = {
         training_mode="ueberall", n_per_class=100, filters=16, eta=0.03, epochs=30,
         noise=0.15, k=10, seed=0,
         help="Kontrollgruppe: beide Modelle sehen die Form an beliebigen Positionen - "
-             "die Generalisierungslücke (zentriert vs. verschoben) verschwindet, auch wenn "
-             "die absolute MLP-Genauigkeit dabei niedriger bleibt (schwierigere Aufgabe).",
+             "in diesem Lauf liegen die beiden Tests beim MLP nur 2 von 150 Bildern "
+             "auseinander (über die Seeds 0–9: 0,7 bis 12 Punkte), die absolute "
+             "MLP-Genauigkeit bleibt dabei niedriger (schwierigere Aufgabe).",
     ),
 }
